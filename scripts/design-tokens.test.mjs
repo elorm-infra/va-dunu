@@ -532,26 +532,12 @@ function parseDefinedTokens(css) {
 function assertTypographyCssCoverage(css, typography) {
   const defined = parseDefinedTokens(css);
   assert.ok(defined.has('--text-sm'), 'tokens.css must preserve backward-compatible --text-sm alias');
+  assert.doesNotMatch(css, /\.va-type-/, 'tokens.css must not emit unused .va-type-* utility classes');
 
-  for (const [role, spec] of Object.entries(typography)) {
+  for (const role of Object.keys(typography)) {
     const slug = toKebab(role);
     for (const prop of [`--text-${slug}`, `--leading-${slug}`, `--tracking-${slug}`, `--weight-${slug}`]) {
       assert.ok(defined.has(prop), `tokens.css is missing typography variable ${prop} for role "${role}"`);
-    }
-
-    const utilMatch = css.match(new RegExp(`\\.va-type-${slug}\\s*\\{([^}]+)\\}`));
-    assert.ok(utilMatch, `tokens.css is missing atomic typography utility .va-type-${slug}`);
-    const body = utilMatch[1];
-    const expectedFamily = spec.font.startsWith('display') ? 'var(--font-display)' : 'var(--font-body)';
-    assert.match(body, new RegExp(`font-family:\\s*${expectedFamily.replace(/[()]/g, '\\$&')};`));
-    assert.match(body, new RegExp(`font-size:\\s*var\\(--text-${slug}\\);`));
-    assert.match(body, new RegExp(`line-height:\\s*var\\(--leading-${slug}\\);`));
-    assert.match(body, new RegExp(`letter-spacing:\\s*var\\(--tracking-${slug}\\);`));
-    assert.match(body, new RegExp(`font-weight:\\s*var\\(--weight-${slug}\\);`));
-    if (spec.tabular) {
-      assert.match(body, /font-variant-numeric:\s*tabular-nums;/);
-    } else {
-      assert.doesNotMatch(body, /font-variant-numeric:\s*tabular-nums;/);
     }
   }
 }
@@ -607,9 +593,33 @@ const RESERVED_CROSS_PLATFORM_TOKENS = new Set([
   '--icon-stroke-emphasis',
   '--scrim-subtle',
   '--scrim-medium',
+  // Typography custom properties emitted for cross-platform role parity (previously masked by .va-type-* self-references)
+  '--text-hero',
+  '--leading-hero',
+  '--tracking-hero',
+  '--weight-hero',
+  '--tracking-body',
+  '--weight-body',
+  '--text-body-strong',
+  '--leading-body-strong',
+  '--tracking-body-strong',
+  '--weight-body-strong',
+  '--leading-measure',
+  '--tracking-measure',
+  '--weight-measure',
+  '--text-small',
+  '--tracking-small',
+  '--text-label',
+  '--tracking-label',
+  '--tracking-caption',
+  '--leading-phonetic',
+  '--leading-numeric',
+  '--tracking-numeric',
+  '--weight-numeric',
+  '--weight-timer-compact',
 ]);
 
-test('generated tokens.css covers all 13 typography roles with variables and .va-type-* utilities', () => {
+test('generated tokens.css covers all 13 typography roles with custom properties and zero .va-type-* utilities', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
   assert.equal(Object.keys(f.typography).length, 13);
   assertTypographyCssCoverage(css, f.typography);
@@ -619,6 +629,13 @@ test('generated tokens.css covers all 13 typography roles with variables and .va
   assert.throws(
     () => assertTypographyCssCoverage(missingRoleCss, f.typography),
     /missing typography variable --text-label/
+  );
+
+  // Negative fixture: re-introducing an unused .va-type-* utility class must fail coverage verification
+  const withUtilityCss = `${css}\n.va-type-body { font-size: var(--text-body); }\n`;
+  assert.throws(
+    () => assertTypographyCssCoverage(withUtilityCss, f.typography),
+    /must not emit unused \.va-type-\* utility classes/
   );
 });
 
@@ -644,22 +661,17 @@ test('src/ has zero undefined CSS custom property references and explicitly trac
   ]);
   assert.deepEqual(fixtureUndefined, [{ file: 'src/components/Fixture.css', token: '--text-h3' }]);
 
-  // Track unused generated tokens: every token in tokens.css must be referenced in src/,
-  // wired into a generated .va-type-* utility, or explicitly documented as cross-platform reserved.
+  // Track unused generated tokens: every token in tokens.css must be referenced in src/
+  // or explicitly documented as cross-platform reserved.
   const referencedInSrc = new Set();
   for (const { content } of entries) {
     for (const m of content.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
       referencedInSrc.add(m[1]);
     }
   }
-  const utilitySection = tokensCss.slice(tokensCss.indexOf('.va-type-'));
-  const referencedByUtilities = new Set(
-    [...utilitySection.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)].map((m) => m[1])
-  );
   const untrackedUnused = [...definedTokens].filter(
     (token) =>
       !referencedInSrc.has(token) &&
-      !referencedByUtilities.has(token) &&
       !RESERVED_CROSS_PLATFORM_TOKENS.has(token)
   );
   assert.deepEqual(
@@ -819,4 +831,49 @@ test('pill radius token is exposed in TS and CSS and no hardcoded 999px/999 pill
     );
   }
 });
+
+function assertDesignSystemDocSync(doc, typography, designCheckCommand) {
+  for (const role of Object.keys(typography)) {
+    const escapedRole = role.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(
+      doc,
+      new RegExp(`\`${escapedRole}\``),
+      `docs/DESIGN_SYSTEM.md is missing typography role "${role}"`
+    );
+  }
+
+  const checkScripts = [...new Set([...designCheckCommand.matchAll(/scripts\/([\w.-]+\.mjs)/g)].map((m) => m[1]))];
+  assert.ok(checkScripts.length > 0, 'package.json design:check must invoke at least one script');
+  for (const scriptName of checkScripts) {
+    const escapedScript = scriptName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(
+      doc,
+      new RegExp(`\\b${escapedScript}\\b`),
+      `docs/DESIGN_SYSTEM.md is missing design:check script "${scriptName}"`
+    );
+  }
+}
+
+test('docs/DESIGN_SYSTEM.md stays in sync with typography roles and package.json design:check scripts', () => {
+  const doc = readFileSync('docs/DESIGN_SYSTEM.md', 'utf8');
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  const designCheckCommand = pkg.scripts?.['design:check'] ?? '';
+
+  assertDesignSystemDocSync(doc, f.typography, designCheckCommand);
+
+  // Negative fixture: omitting a typography role must fail doc-sync verification
+  const missingRoleDoc = doc.replace(/`timerCompact`/g, '`removedRole`');
+  assert.throws(
+    () => assertDesignSystemDocSync(missingRoleDoc, f.typography, designCheckCommand),
+    /missing typography role "timerCompact"/
+  );
+
+  // Negative fixture: omitting a design:check script must fail doc-sync verification
+  const missingScriptDoc = doc.replace(/web-toggle-group-check\.mjs/g, 'removed-check.mjs');
+  assert.throws(
+    () => assertDesignSystemDocSync(missingScriptDoc, f.typography, designCheckCommand),
+    /missing design:check script "web-toggle-group-check\.mjs"/
+  );
+});
+
 
