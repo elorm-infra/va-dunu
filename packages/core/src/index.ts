@@ -30,6 +30,7 @@ export * from './utils/dinnerClock';
 export * from './utils/dinnerClockSession';
 export * from './utils/dinnerRunOfShow';
 export * from './utils/dinnerRecovery';
+export * from './utils/cookingContextHandoff';
 export * from './utils/threeBoxBundle';
 export * from './services/api';
 export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './services/lidVerification';

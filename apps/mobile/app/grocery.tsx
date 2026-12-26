@@ -6,6 +6,7 @@ import {
   deriveGroceryBasketView,
   formatGroceryShoppingList,
   formatHubPrice,
+  resolveCookingUnitSystem,
   stepBasketPackOverrides,
   toggleBasketItemExclusion,
 } from '@va-dunu/core';
@@ -118,13 +119,22 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
     () =>
       deriveGroceryBasketView({
         hubId: hub.id,
-        unitSystem: hub.defaultUnit,
+        unitSystem: resolveCookingUnitSystem(request.unitSystem, hub.defaultUnit),
         items: request.items,
         defaultKitProductId: request.defaultKitProductId,
         providerId: selectedProviderId,
         overrides: { excludedOverrides, packOverrides },
       }),
-    [hub.id, hub.defaultUnit, request.items, request.defaultKitProductId, selectedProviderId, excludedOverrides, packOverrides]
+    [
+      hub.id,
+      hub.defaultUnit,
+      request.unitSystem,
+      request.items,
+      request.defaultKitProductId,
+      selectedProviderId,
+      excludedOverrides,
+      packOverrides,
+    ]
   );
 
   const shoppingList = useMemo(

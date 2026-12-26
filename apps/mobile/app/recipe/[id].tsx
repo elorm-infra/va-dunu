@@ -7,6 +7,7 @@ import {
   COOK_LOG_SAVED_NOTICE_MS,
   COOK_LOG_UNDO_WINDOW_MS,
   COOK_TIME_ESTIMATE_NOTE,
+  createCookingContextHandoff,
   formatCookLogJournalSubtitle,
   formatHubPrice,
   formatMinutesReadable,
@@ -30,6 +31,7 @@ import {
   resolveToggleCookedAction,
   splitLeadingQuantity,
   toFreshListItem,
+  type CookingUnitSystem,
   type CookLogEntry,
   type GroceryListLine,
   type IngredientItem,
@@ -48,10 +50,10 @@ import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink'
 const PREKESE_PANTRY_ITEM = PANTRY_INGREDIENTS.find((item) => item.id === 'VD-I005');
 
 export default function RecipeDetailScreen() {
-  const { id, guests, mode } = useLocalSearchParams();
-  const link = resolveRecipeLink(id, guests, mode);
+  const { id, guests, mode, unitSystem } = useLocalSearchParams();
+  const link = resolveRecipeLink(id, guests, mode, unitSystem);
   if (!link) return <MissingDestination message="This recipe link is no longer available. Pick a dish in Cook." />;
-  return <RecipeDetail key={[link.recipe.id, link.guests, link.mode].join(':')} link={link} />;
+  return <RecipeDetail key={[link.recipe.id, link.guests, link.mode, link.unitSystem ?? ''].join(':')} link={link} />;
 }
 
 function RecipeDetail({ link }: { link: RecipeLink }) {
@@ -63,6 +65,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     addMarketItems,
     startTimer,
     prepareGroceryRequest,
+    queueDinnerClockHandoff,
     cookLogs,
     cookLogsEnabled,
     cookLogSyncStatus,
@@ -81,6 +84,8 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
 
   const [guests, setGuests] = useState(link.guests);
   const [prepMode, setPrepMode] = useState<'kit' | 'scratch'>(link.mode);
+  const [unitSystemOverride, setUnitSystemOverride] = useState<CookingUnitSystem | null>(link.unitSystem ?? null);
+  const unitSystem: CookingUnitSystem = unitSystemOverride ?? hub.defaultUnit;
   const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
   const [kitBoxes, setKitBoxes] = useState(() => {
     if (baseRecipe.kitMode && link.mode === 'kit') {
@@ -137,8 +142,8 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
   const effectiveGuests = isKit && baseRecipe.kitMode ? kitBoxes * baseRecipe.kitMode.baseBoxServings : guests;
   const recipe = useMemo(
-    () => recipeForTable(baseRecipe, effectiveGuests, hub.defaultUnit, isKit ? kitBoxes : undefined),
-    [baseRecipe, effectiveGuests, hub.defaultUnit, isKit, kitBoxes]
+    () => recipeForTable(baseRecipe, effectiveGuests, unitSystem, isKit ? kitBoxes : undefined),
+    [baseRecipe, effectiveGuests, unitSystem, isKit, kitBoxes]
   );
   const scale = effectiveGuests / recipe.baseServings;
   const activeSteps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
@@ -147,8 +152,8 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const yieldUnit = useMemo(() => getRecipeYieldUnit(recipe), [recipe]);
   const batchPresets = useMemo(() => getBatchMultiplierPresets(recipe.baseServings), [recipe.baseServings]);
   const batchBarGuide = useMemo(
-    () => getBatchBarGuide(recipe, guests, hub.defaultUnit),
-    [recipe, guests, hub.defaultUnit]
+    () => getBatchBarGuide(recipe, guests, unitSystem),
+    [recipe, guests, unitSystem]
   );
   const isSpiritOnSide =
     !isKit && Boolean(batchBarGuide?.supportsSpiritOnSide) && barServiceMode === 'spirit-on-side';
@@ -194,8 +199,8 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
       );
     }
     return recipe.ingredients.map((ing, index) => {
-      const amount = hub.defaultUnit === 'us' ? ing.usAmount : ing.metricAmount;
-      const unit = hub.defaultUnit === 'us' ? ing.usUnit : ing.metricUnit;
+      const amount = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;
+      const unit = unitSystem === 'us' ? ing.usUnit : ing.metricUnit;
       return {
         sourceRowKey: `recipe:${recipe.id}:${effectiveGuests}:scratch:${index}`,
         name: ing.name, quantity: amount === null ? null : amount * scale, unit,
@@ -204,13 +209,28 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
         quantityNeedsReview: amount === null || !Number.isFinite(amount) || amount <= 0,
       };
     });
-  }, [recipe, effectiveGuests, kitBoxes, isKit, hub.defaultUnit, scale]);
+  }, [recipe, effectiveGuests, kitBoxes, isKit, unitSystem, scale]);
 
   const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKit ? 'kit' : 'scratch', effectiveGuests);
   const openFreshList = () => router.push({ pathname: '/bag', params: { tab: 'market' } });
   const handleSaveAndReviewGroceries = () => {
     addMarketItems(groceryLines.map(toFreshListItem));
     openFreshList();
+  };
+
+  const handleAddToDinnerClock = () => {
+    const handoff = createCookingContextHandoff(
+      {
+        recipeId: recipe.id,
+        guests: effectiveGuests,
+        mode: isKit ? 'kit' : 'scratch',
+        unitSystem,
+      },
+      (recipeId) => (Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined)
+    );
+    if (!handoff) return;
+    queueDinnerClockHandoff(handoff);
+    router.navigate('/(tabs)/clock');
   };
 
   const handleOrderViaGrocer = () => {
@@ -223,6 +243,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
       cookTimeMinutes: displayMinutes,
       instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
       defaultKitProductId: isKit ? recipe.kitMode?.kitProductId : undefined,
+      unitSystem,
       items: groceryLines,
     });
     router.push({ pathname: '/grocery', params: { requestId } });
@@ -569,6 +590,13 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             label="Build grocery list"
             onPress={handleOrderViaGrocer}
           />
+          <AdaptiveButton
+            variant="ghost"
+            fullWidth
+            iconName="time-outline"
+            label="Add to dinner clock"
+            onPress={handleAddToDinnerClock}
+          />
         </View>
 
         {/* Box Kit Companion Banner */}
@@ -624,9 +652,17 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
 
         {/* Yield Stepper / Box Count Multiplier + Multiplier Chips + Track Toggle */}
         <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
+          <AdaptiveSegmentedControl
+            value={unitSystem}
+            onChange={setUnitSystemOverride}
+            options={[
+              { value: 'us', label: 'U.S.' },
+              { value: 'metric', label: 'Metric' },
+            ]}
+          />
           {isKit && recipe.kitMode ? (
             <AdaptiveStepper
-              label={`Box count (${hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})`}
+              label={`Box count (${unitSystem === 'metric' ? 'Metric' : 'U.S.'})`}
               unitLabel="boxes"
               value={kitBoxes}
               min={1}
@@ -636,7 +672,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             />
           ) : (
             <AdaptiveStepper
-              label={`Scale for ${yieldUnit.plural} (${hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})`}
+              label={`Scale for ${yieldUnit.plural} (${unitSystem === 'metric' ? 'Metric' : 'U.S.'})`}
               unitLabel={yieldUnit.plural}
               value={guests}
               min={1}
@@ -903,7 +939,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                             ]}
                           >
                             <VaText role="measure" tone="measure">
-                              {hub.defaultUnit === 'us'
+                              {unitSystem === 'us'
                                 ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
                                 : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
                             </VaText>
@@ -1108,7 +1144,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                   idx,
                   isKit ? 'kit' : 'scratch',
                   effectiveGuests,
-                  hub.defaultUnit,
+                  unitSystem,
                   isKit ? kitBoxes : undefined
                 ).map((segment, segIdx) =>
                   segment.isScaledAmount ? (

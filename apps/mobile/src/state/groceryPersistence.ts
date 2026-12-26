@@ -78,6 +78,8 @@ export function readPersistedGroceryState(raw: string | null): PersistedGroceryS
       typeof req.defaultKitProductId === 'string' && req.defaultKitProductId.trim().length > 0
         ? req.defaultKitProductId
         : undefined;
+    const unitSystem =
+      req.unitSystem === 'us' || req.unitSystem === 'metric' ? req.unitSystem : undefined;
     const selectedProviderId =
       typeof record.selectedProviderId === 'string' && record.selectedProviderId.trim().length > 0
         ? record.selectedProviderId
@@ -92,6 +94,7 @@ export function readPersistedGroceryState(raw: string | null): PersistedGroceryS
         cookTimeMinutes,
         ...(instructions ? { instructions } : {}),
         ...(defaultKitProductId ? { defaultKitProductId } : {}),
+        ...(unitSystem ? { unitSystem } : {}),
         items: rawItems,
       },
       excludedOverrides: sanitizeExcludedOverrides(record.excludedOverrides),

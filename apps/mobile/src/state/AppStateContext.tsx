@@ -13,6 +13,7 @@ import {
   fetchCookLogs,
   HUB_BY_ID,
   makeWebTimer,
+  normalizeCookingContextHandoff,
   normalizeForSpeech,
   pickBestWebVoice,
   playTimerChime,
@@ -29,6 +30,7 @@ import {
   updateCartItemQuantity,
   type BasketOverrideState,
   type CartItem,
+  type CookingContextHandoff,
   type CookLogEntry,
   type CookTimerMetadata,
   type GlobalHubId,
@@ -62,6 +64,7 @@ import {
   type CookSessionValue,
   type KitchenTimerValue,
   type MobileGroceryRequest,
+  type PendingDinnerClockHandoff,
 } from './appState';
 import {
   EMPTY_GROCERY_OVERRIDES,
@@ -115,6 +118,29 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const bestNativeVoiceRef = useRef<string | undefined>(undefined);
   const [pendingGroceryState, setPendingGroceryState] = useState<PersistedGroceryState | null>(null);
   const [groceryHydrated, setGroceryHydrated] = useState(false);
+  const [pendingDinnerClockHandoff, setPendingDinnerClockHandoff] = useState<PendingDinnerClockHandoff | null>(null);
+  const dinnerHandoffNonceRef = useRef(0);
+
+  const queueDinnerClockHandoff = useCallback((handoff: CookingContextHandoff) => {
+    const normalized = normalizeCookingContextHandoff(
+      handoff,
+      (recipeId) => (Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined)
+    );
+    if (!normalized) return;
+    dinnerHandoffNonceRef.current += 1;
+    setPendingDinnerClockHandoff({
+      dish: normalized,
+      nonce: dinnerHandoffNonceRef.current,
+    });
+  }, []);
+
+  const clearDinnerClockHandoff = useCallback((nonce?: number) => {
+    setPendingDinnerClockHandoff((prev) => {
+      if (!prev) return null;
+      if (nonce !== undefined && prev.nonce !== nonce) return prev;
+      return null;
+    });
+  }, []);
 
   const openTimerSheet = useCallback(() => {
     setTimerSheetOpen(true);
@@ -733,6 +759,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       prepareGroceryRequest,
       updatePendingGroceryOverrides,
       setPendingGroceryProviderId,
+      pendingDinnerClockHandoff,
+      queueDinnerClockHandoff,
+      clearDinnerClockHandoff,
       totalBagCount,
       cookLogs,
       cookLogsEnabled,
@@ -774,6 +803,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       prepareGroceryRequest,
       updatePendingGroceryOverrides,
       setPendingGroceryProviderId,
+      pendingDinnerClockHandoff,
+      queueDinnerClockHandoff,
+      clearDinnerClockHandoff,
       totalBagCount,
       cookLogs,
       cookLogsEnabled,

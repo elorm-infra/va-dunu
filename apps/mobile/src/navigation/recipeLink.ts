@@ -1,15 +1,27 @@
-import { RECIPE_BY_ID } from '@va-dunu/core';
+import {
+  normalizeCookingContextHandoff,
+  RECIPE_BY_ID,
+  type CookingUnitSystem,
+} from '@va-dunu/core';
 
-export function resolveRecipeLink(id: unknown, guests: unknown, mode: unknown) {
-  if (typeof id !== 'string' || !Object.hasOwn(RECIPE_BY_ID, id)) return null;
-  const recipe = RECIPE_BY_ID[id];
-  const resolvedMode = mode === 'kit' && recipe.kitMode ? ('kit' as const) : ('scratch' as const);
-  const maxGuests = resolvedMode === 'kit' && recipe.kitMode ? Math.max(40, recipe.kitMode.baseBoxServings * 6) : 40;
-  const guestCount = typeof guests === 'string' && /^[0-9]{1,3}$/.test(guests) ? Number(guests) : 0;
+export function resolveRecipeLink(
+  id: unknown,
+  guests: unknown,
+  mode: unknown,
+  unitSystem?: unknown,
+) {
+  const handoff = normalizeCookingContextHandoff(
+    { recipeId: id, guests, mode, unitSystem },
+    (recipeId) => (Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined),
+    { outOfRangeStrategy: 'fallback' },
+  );
+  if (!handoff) return null;
+  const recipe = RECIPE_BY_ID[handoff.recipeId];
   return {
     recipe,
-    guests: guestCount >= 1 && guestCount <= maxGuests ? guestCount : recipe.baseServings,
-    mode: resolvedMode,
+    guests: handoff.guests,
+    mode: handoff.mode,
+    ...(handoff.unitSystem ? { unitSystem: handoff.unitSystem as CookingUnitSystem } : {}),
   };
 }
 

@@ -22,9 +22,11 @@ import {
   deriveGroceryBasketView,
   formatGroceryShoppingList,
   formatRetailPackLabel,
+  resolveCookingUnitSystem,
   stepBasketPackOverrides,
   toggleBasketItemExclusion,
   type BasketOverrideState,
+  type CookingUnitSystem,
 } from '@va-dunu/core';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { ModalDialog } from './ModalDialog';
@@ -39,6 +41,7 @@ export interface GroceryOrderRequest {
   imageUrl?: string;
   instructions?: string[];
   defaultKitProductId?: string;
+  unitSystem?: CookingUnitSystem;
   items: GroceryListLine[];
 }
 
@@ -95,14 +98,23 @@ export function GroceryOrderModal({
     () =>
       deriveGroceryBasketView({
         hubId: hub.id,
-        unitSystem: hub.defaultUnit,
+        unitSystem: resolveCookingUnitSystem(request.unitSystem, hub.defaultUnit),
         items: request.items,
         defaultKitProductId: request.defaultKitProductId,
         includeMealKits: mealKitPreview,
         providerId,
         overrides: { excludedOverrides, packOverrides },
       }),
-    [hub.id, hub.defaultUnit, request.items, request.defaultKitProductId, providerId, excludedOverrides, packOverrides]
+    [
+      hub.id,
+      hub.defaultUnit,
+      request.unitSystem,
+      request.items,
+      request.defaultKitProductId,
+      providerId,
+      excludedOverrides,
+      packOverrides,
+    ]
   );
 
   const toggleItem = (id: string, defaultSelected: boolean) => {
