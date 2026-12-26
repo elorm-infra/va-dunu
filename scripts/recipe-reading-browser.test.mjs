@@ -250,20 +250,25 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const openingCooked = reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Mark as cooked', exact: true });
       await openingCooked.click();
       await reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Cooked', exact: true }).waitFor();
-      const journalCard = reading.getByRole('region', { name: 'Kitchen journal' });
-      const noteInput = journalCard.getByRole('textbox', { name: 'Private kitchen note' });
+      await reading.getByRole('button', { name: 'Kitchen journal', exact: true }).click();
+      const journalDrawer = page.getByRole('dialog', { name: 'Kitchen journal' });
+      await journalDrawer.waitFor();
+      const noteInput = journalDrawer.getByRole('textbox', { name: 'Private kitchen note' });
       await noteInput.fill('Slightly less salt next batch');
-      await journalCard.getByRole('button', { name: 'Save entry', exact: true }).click();
+      await journalDrawer.getByRole('button', { name: 'Save entry', exact: true }).click();
       const storedLogs = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cooklogs') || '{}'));
       assert.equal(storedLogs['VD-009']?.notes, 'Slightly less salt next batch');
       // Cancel discards unsaved edits and restores saved text
       await noteInput.fill('Discarded draft text');
-      await journalCard.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await journalDrawer.getByRole('button', { name: 'Cancel', exact: true }).click();
       assert.equal(await noteInput.inputValue(), 'Slightly less salt next batch');
-      // Unmarking Cooked keeps private note intact
-      await reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Cooked', exact: true }).click();
+      // Unmarking Cooked inside the drawer keeps private note intact
+      await journalDrawer.getByRole('button', { name: 'Unmark cooked', exact: true }).click();
+      await journalDrawer.getByRole('button', { name: 'Mark as cooked', exact: true }).waitFor();
+      assert.equal(await noteInput.inputValue(), 'Slightly less salt next batch');
+      await journalDrawer.getByRole('button', { name: 'Close kitchen journal', exact: true }).click();
+      await journalDrawer.waitFor({ state: 'hidden' });
       await reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Mark as cooked', exact: true }).waitFor();
-      assert.equal(await noteInput.inputValue(), 'Slightly less salt next batch');
 
       await reading.locator('.ingredient-dependency-link').filter({ hasText: 'Ghana Tomato Stew Base' }).click();
       await reading.getByRole('heading', { name: 'Ghana Tomato Stew Base', exact: true }).first().waitFor();
