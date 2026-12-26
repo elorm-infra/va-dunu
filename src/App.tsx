@@ -224,9 +224,13 @@ export function App() {
   const [cookLogsEnabled, setCookLogsEnabled] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const cookLogsRef = useRef(cookLogs);
-  cookLogsRef.current = cookLogs;
+  useEffect(() => {
+    cookLogsRef.current = cookLogs;
+  }, [cookLogs]);
   const cookLogSyncStateRef = useRef(cookLogSyncState);
-  cookLogSyncStateRef.current = cookLogSyncState;
+  useEffect(() => {
+    cookLogSyncStateRef.current = cookLogSyncState;
+  }, [cookLogSyncState]);
 
   const persistStorage = useCallback((key: string, value: string) => {
     const ok = safeSetStorageItem(key, value);
