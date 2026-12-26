@@ -20,6 +20,16 @@ export function canFocus(element: HTMLElement | null): element is HTMLElement {
     getComputedStyle(element).visibility !== 'hidden');
 }
 
+function findFallback(selector: string): HTMLElement | undefined {
+  for (const part of selector.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const match = [...document.querySelectorAll<HTMLElement>(trimmed)].find(canFocus);
+    if (match) return match;
+  }
+  return undefined;
+}
+
 /** Use a native modal to make the page inert, and own the edge cases around focus. */
 export function useModalFocus(
   open: boolean,
@@ -39,24 +49,40 @@ export function useModalFocus(
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const fallbackSelectorRef = useRef(fallbackSelector);
   const initialFocusRefHolder = useRef(initialFocusRef);
   const shouldRestoreFocusRef = useRef(shouldRestoreFocus);
 
   useLayoutEffect(() => {
+    fallbackSelectorRef.current = fallbackSelector;
     initialFocusRefHolder.current = initialFocusRef;
     shouldRestoreFocusRef.current = shouldRestoreFocus;
   });
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    if (!open || !dialog) return;
-    const active = document.activeElement;
-    const opener = active instanceof HTMLElement && active !== document.body ? active : null;
+    if (!open || !dialog) {
+      if (!open) openerRef.current = null;
+      return;
+    }
+    if (!openerRef.current) {
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        active !== document.documentElement &&
+        !dialog.contains(active)
+      ) {
+        openerRef.current = active;
+      }
+    }
     if (!dialog.open) dialog.showModal();
     const initialTarget = initialFocusRefHolder.current?.current ?? closeButtonRef.current;
     initialTarget?.focus({ preventScroll: true });
 
     return () => {
+      const opener = openerRef.current;
       if (dialog.open) {
         dialog.close();
         if (opener && document.activeElement === opener) {
@@ -66,8 +92,9 @@ export function useModalFocus(
       // During drawer → grocery, wait for the next dialog to open before trying
       // to restore focus. Never draw focus out of the newly opened top layer.
       queueMicrotask(() => {
-        if (shouldRestoreFocusRef.current && !shouldRestoreFocusRef.current()) return;
         if (document.querySelector('dialog[open]')) return;
+        openerRef.current = null;
+        if (shouldRestoreFocusRef.current && !shouldRestoreFocusRef.current()) return;
         const focused = document.activeElement;
         if (
           focused &&
@@ -78,12 +105,14 @@ export function useModalFocus(
         ) {
           return;
         }
-        const fallback = [...document.querySelectorAll<HTMLElement>(fallbackSelector)].find(canFocus);
         if (canFocus(opener)) opener.focus({ preventScroll: true });
-        else if (fallback) fallback.focus({ preventScroll: true });
+        else {
+          const fallback = findFallback(fallbackSelectorRef.current);
+          if (fallback) fallback.focus({ preventScroll: true });
+        }
       });
     };
-  }, [fallbackSelector, open]);
+  }, [open]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (suppressCommandPalette && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {

@@ -130,6 +130,7 @@ export function CookModeOverlay(props: CookModeOverlayProps) {
       closeOnBackdropClick={false}
       aria-labelledby={recipeLabelId}
       initialFocusRef={stepTitleRef}
+      fallbackSelector='[data-cook-mode-trigger="true"], #main-content'
       onKeyDown={(event) => dialogKeyDownRef.current(event)}
     >
       <CookModeOverlayContent

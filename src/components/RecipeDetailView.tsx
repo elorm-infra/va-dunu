@@ -714,6 +714,7 @@ function RecipeDetailContent({
               <button
                 type="button"
                 className="btn-primary"
+                data-cook-mode-trigger="true"
                 onClick={() => onLaunchCookMode(recipe, effectiveGuests, unitSystem, isKitMode ? 'kit' : 'scratch')}
               >
                 <ChefHat size={designFoundations.icon.size.lg} />
