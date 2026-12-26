@@ -17,7 +17,37 @@ const HARDCODED_UBUNTU_RELEASE_PATTERN = /ubuntu-\d+\.\d+/i;
 const USES_LINE_PATTERN = /^(\s*)(?:-\s+)?uses:\s*(.+)$/;
 const RUNS_ON_LINE_PATTERN = /^(\s*)runs-on:\s*(.+)$/;
 const CACHE_KEY_LINE_PATTERN = /^(\s*)key:\s*(.+)$/;
+const SHARD_LINE_PATTERN = /^\s*(?:-\s+)?shard:\s*(.+)$/;
+const IF_LINE_PATTERN = /^\s*(?:-\s+)?if:\s*(.+)$/;
+const MATRIX_SHARD_CONDITION_PATTERN = /\bmatrix\.shard\s*(==|!=)\s*(['"])([^'"]+)\2/g;
 const BLOCK_SCALAR_PATTERN = /^(\s*)(?:-\s+)?[^#\s][^:]*:\s*[|>][+-]?\d*(?:\s+#.*)?$/;
+
+function stripTrailingYamlComment(rawValue) {
+  let quote = null;
+  for (let index = 0; index < rawValue.length; index += 1) {
+    const ch = rawValue[index];
+    if (quote) {
+      if (ch === '\\' && quote === '"') {
+        index += 1;
+        continue;
+      }
+      if (ch === quote) {
+        if (quote === "'" && rawValue[index + 1] === "'") {
+          index += 1;
+          continue;
+        }
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (ch === '#' && (index === 0 || /\s/.test(rawValue[index - 1]))) {
+      return rawValue.slice(0, index).trim();
+    }
+  }
+  return rawValue.trim();
+}
 
 function stripYamlValue(rawValue) {
   const trimmed = rawValue.trim();
@@ -583,4 +613,348 @@ test('action cache key scanner rejects hardcoded ubuntu-24.04 and accepts os-rel
       value: '${{ runner.os }}-ubuntu-24.04-node-22-playwright-1.56.1',
     },
   ]);
+});
+
+export function scanMatrixShardConditions(content, filePath = 'workflow.yml') {
+  const violations = [];
+  let checkedMatrixJobs = 0;
+  let blockScalarIndent = null;
+  let inJobs = false;
+  let jobIndent = null;
+  let currentJob = null;
+
+  const finalizeJob = () => {
+    if (!currentJob) {
+      return;
+    }
+
+    const { declaredShards, stepShardConditions } = currentJob;
+    if (declaredShards.size > 0 || stepShardConditions.length > 0) {
+      if (declaredShards.size > 0) {
+        checkedMatrixJobs += 1;
+      }
+
+      const matchedShards = new Set();
+      for (const condition of stepShardConditions) {
+        const equalsShards = [];
+        const notEqualsShards = new Set();
+
+        for (const check of condition.checks) {
+          if (!declaredShards.has(check.shard)) {
+            violations.push({
+              filePath,
+              job: currentJob.name,
+              line: condition.line,
+              shard: check.shard,
+              reason: 'unknown-shard',
+            });
+          } else if (check.operator === '==') {
+            equalsShards.push(check.shard);
+          } else if (check.operator === '!=') {
+            notEqualsShards.add(check.shard);
+          }
+        }
+
+        if (equalsShards.length > 0) {
+          for (const shard of equalsShards) {
+            matchedShards.add(shard);
+          }
+        } else if (notEqualsShards.size > 0) {
+          for (const shard of declaredShards.keys()) {
+            if (!notEqualsShards.has(shard)) {
+              matchedShards.add(shard);
+            }
+          }
+        }
+      }
+
+      for (const [shard, line] of declaredShards.entries()) {
+        if (!matchedShards.has(shard)) {
+          violations.push({
+            filePath,
+            job: currentJob.name,
+            line,
+            shard,
+            reason: 'unused-shard',
+          });
+        }
+      }
+    }
+
+    currentJob = null;
+  };
+
+  const lines = content.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const trimmed = line.trim();
+
+    if (blockScalarIndent !== null) {
+      if (trimmed === '') {
+        continue;
+      }
+      const indent = line.length - line.trimStart().length;
+      if (indent > blockScalarIndent) {
+        continue;
+      }
+      blockScalarIndent = null;
+    }
+
+    if (trimmed === '' || trimmed.startsWith('#')) {
+      continue;
+    }
+
+    const indent = line.length - line.trimStart().length;
+
+    if (indent === 0) {
+      finalizeJob();
+      inJobs = /^jobs:\s*(?:#.*)?$/.test(line);
+      jobIndent = null;
+      continue;
+    }
+
+    if (!inJobs) {
+      const blockMatch = line.match(BLOCK_SCALAR_PATTERN);
+      if (blockMatch) {
+        blockScalarIndent = blockMatch[1].length;
+      }
+      continue;
+    }
+
+    if (jobIndent === null || indent === jobIndent) {
+      const jobHeaderMatch = line.match(/^(\s+)([A-Za-z0-9_-]+):\s*(?:#.*)?$/);
+      if (jobHeaderMatch) {
+        finalizeJob();
+        jobIndent = jobHeaderMatch[1].length;
+        currentJob = {
+          name: jobHeaderMatch[2],
+          line: index + 1,
+          propIndent: null,
+          strategyIndent: null,
+          matrixIndent: null,
+          includeIndent: null,
+          stepsIndent: null,
+          declaredShards: new Map(),
+          stepShardConditions: [],
+        };
+        continue;
+      }
+    }
+
+    const blockMatch = line.match(BLOCK_SCALAR_PATTERN);
+    if (blockMatch) {
+      blockScalarIndent = blockMatch[1].length;
+      continue;
+    }
+
+    if (!currentJob) {
+      continue;
+    }
+
+    if (currentJob.propIndent === null && indent > jobIndent) {
+      currentJob.propIndent = indent;
+    }
+
+    if (currentJob.includeIndent !== null && indent <= currentJob.includeIndent) {
+      currentJob.includeIndent = null;
+    }
+    if (currentJob.matrixIndent !== null && indent <= currentJob.matrixIndent) {
+      currentJob.matrixIndent = null;
+      currentJob.includeIndent = null;
+    }
+    if (currentJob.strategyIndent !== null && indent <= currentJob.strategyIndent) {
+      currentJob.strategyIndent = null;
+      currentJob.matrixIndent = null;
+      currentJob.includeIndent = null;
+    }
+    if (currentJob.stepsIndent !== null && indent <= currentJob.stepsIndent) {
+      currentJob.stepsIndent = null;
+    }
+
+    if (indent === currentJob.propIndent) {
+      if (/^\s*strategy:\s*(?:#.*)?$/.test(line)) {
+        currentJob.strategyIndent = indent;
+        continue;
+      }
+      if (/^\s*steps:\s*(?:#.*)?$/.test(line)) {
+        currentJob.stepsIndent = indent;
+        continue;
+      }
+    }
+
+    if (currentJob.strategyIndent !== null && currentJob.matrixIndent === null && indent > currentJob.strategyIndent) {
+      if (/^\s*matrix:\s*(?:#.*)?$/.test(line)) {
+        currentJob.matrixIndent = indent;
+        continue;
+      }
+    }
+
+    if (currentJob.matrixIndent !== null && currentJob.includeIndent === null && indent > currentJob.matrixIndent) {
+      if (/^\s*include:\s*(?:#.*)?$/.test(line)) {
+        currentJob.includeIndent = indent;
+        continue;
+      }
+    }
+
+    if (currentJob.includeIndent !== null && indent > currentJob.includeIndent) {
+      const shardMatch = line.match(SHARD_LINE_PATTERN);
+      if (shardMatch) {
+        const shard = stripYamlValue(shardMatch[1]);
+        if (shard && !currentJob.declaredShards.has(shard)) {
+          currentJob.declaredShards.set(shard, index + 1);
+        }
+        continue;
+      }
+    }
+
+    if (currentJob.stepsIndent !== null && indent > currentJob.stepsIndent) {
+      const ifMatch = line.match(IF_LINE_PATTERN);
+      if (ifMatch) {
+        const expression = stripTrailingYamlComment(ifMatch[1]);
+        const checks = [];
+        for (const match of expression.matchAll(MATRIX_SHARD_CONDITION_PATTERN)) {
+          checks.push({
+            operator: match[1],
+            shard: match[3],
+          });
+        }
+        if (checks.length > 0) {
+          currentJob.stepShardConditions.push({
+            line: index + 1,
+            checks,
+          });
+        }
+      }
+    }
+  }
+
+  finalizeJob();
+  return { checkedMatrixJobs, violations };
+}
+
+test('every workflow matrix.shard step condition matches a declared strategy.matrix.include shard and every shard has matching steps', () => {
+  const workflowFiles = readdirSync(WORKFLOWS_DIR)
+    .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
+    .sort();
+
+  let totalMatrixJobs = 0;
+  const allViolations = [];
+
+  for (const fileName of workflowFiles) {
+    const relativePath = `.github/workflows/${fileName}`;
+    const content = readFileSync(join(WORKFLOWS_DIR, fileName), 'utf8');
+    const { checkedMatrixJobs, violations } = scanMatrixShardConditions(content, relativePath);
+    totalMatrixJobs += checkedMatrixJobs;
+    allViolations.push(...violations);
+  }
+
+  assert.ok(totalMatrixJobs > 0, 'Expected at least one matrix shard job in .github/workflows/');
+  assert.deepEqual(
+    allViolations,
+    [],
+    `Found matrix.shard condition mismatches:\n${allViolations
+      .map((item) => `  ${item.filePath}:${item.line} (${item.job}) -> ${item.reason}: ${item.shard}`)
+      .join('\n')}`
+  );
+});
+
+test('matrix shard scanner rejects unknown shard conditions and orphaned declared shards', () => {
+  const syntheticWorkflow = [
+    'name: Synthetic Matrix Shards',
+    'jobs:',
+    '  browser-qualification:',
+    '    runs-on: ubuntu-24.04',
+    '    strategy:',
+    '      matrix:',
+    '        include:',
+    '          - shard: web-core',
+    '            install_mobile: false',
+    '          - shard: expo-deep-link',
+    '            install_mobile: false',
+    '          - shard: orphaned-shard',
+    '            install_mobile: false',
+    '    steps:',
+    '      - name: Web core step',
+    "        if: matrix.shard == 'web-core'",
+    '        run: echo web',
+    '      - name: Stale shard step (single quotes)',
+    "        if: matrix.shard == 'expo-kit-preview'",
+    '        run: echo stale',
+    '      - name: Stale shard exclusion (double quotes)',
+    '        if: matrix.shard != "removed-shard"',
+    '        run: echo stale-neq',
+    '      - name: Deep link step',
+    '        if: matrix.shard == "expo-deep-link"',
+    '        run: echo deep-link',
+  ].join('\n');
+
+  const { checkedMatrixJobs, violations } = scanMatrixShardConditions(
+    syntheticWorkflow,
+    '.github/workflows/synthetic.yml'
+  );
+
+  assert.equal(checkedMatrixJobs, 1);
+  assert.deepEqual(violations, [
+    {
+      filePath: '.github/workflows/synthetic.yml',
+      job: 'browser-qualification',
+      line: 19,
+      shard: 'expo-kit-preview',
+      reason: 'unknown-shard',
+    },
+    {
+      filePath: '.github/workflows/synthetic.yml',
+      job: 'browser-qualification',
+      line: 22,
+      shard: 'removed-shard',
+      reason: 'unknown-shard',
+    },
+    {
+      filePath: '.github/workflows/synthetic.yml',
+      job: 'browser-qualification',
+      line: 12,
+      shard: 'orphaned-shard',
+      reason: 'unused-shard',
+    },
+  ]);
+});
+
+test('matrix shard scanner accepts valid single/double-quoted conditions, != exclusions, comments, and run blocks', () => {
+  const validWorkflow = [
+    'name: Valid Matrix Shards',
+    'jobs:',
+    '  browser-qualification:',
+    '    runs-on: ubuntu-24.04',
+    '    strategy:',
+    '      fail-fast: false',
+    '      matrix:',
+    '        include:',
+    "          - shard: 'web-core'",
+    '            install_mobile: false',
+    '          - install_mobile: true',
+    '            shard: "expo-deep-link"',
+    '          - shard: expo-route-sweep',
+    '            install_mobile: false',
+    '    steps:',
+    "      # if: matrix.shard == 'commented-out-shard'",
+    '      - name: Web core',
+    "        if: matrix.shard == 'web-core' # matrix.shard == 'inline-comment-shard'",
+    '        run: |',
+    "          if: matrix.shard == 'inside-run-block'",
+    '          echo "matrix.shard != \'also-ignored\'"',
+    '      - name: Expo deep link',
+    '        if: matrix.shard == "expo-deep-link"',
+    '        run: echo deep-link',
+    '      - name: Non-web-core sweep',
+    "        if: matrix.shard != 'web-core'",
+    '        run: echo sweep',
+  ].join('\n');
+
+  const { checkedMatrixJobs, violations } = scanMatrixShardConditions(
+    validWorkflow,
+    '.github/workflows/valid.yml'
+  );
+
+  assert.equal(checkedMatrixJobs, 1);
+  assert.deepEqual(violations, []);
 });
