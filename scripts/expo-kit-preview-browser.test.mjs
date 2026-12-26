@@ -238,7 +238,7 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     assert(shopToastBox.y >= 0 && shopToastBox.y + shopToastBox.height < tabBox.y, 'Shop toast floats above tab bar');
 
     // 3-Box bundle save on Bundles tab replaces message (bundle starts empty at 0/3)
-    await page.getByRole('button', { name: 'Bundles', exact: true }).click();
+    await page.getByRole('tab', { name: 'Bundles', exact: true }).click();
     const addBox = page.getByRole('button', { name: /^Add .* selected$/ }).first();
     await addBox.scrollIntoViewIfNeeded();
     for (let i = 0; i < 3; i += 1) {
@@ -249,7 +249,7 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     await page.getByText('Saved bundle preview to this device', { exact: true }).waitFor();
 
     // Pantry bases tab save while scrolled down
-    await page.getByRole('button', { name: 'Pantry bases', exact: true }).click();
+    await page.getByRole('tab', { name: 'Pantry bases', exact: true }).click();
     const pantrySaveBtn = page.getByRole('button', { name: /^Save to preview bag:/ }).last();
     await pantrySaveBtn.scrollIntoViewIfNeeded();
     await pantrySaveBtn.click();

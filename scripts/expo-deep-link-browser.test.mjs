@@ -440,7 +440,7 @@ test('Expo three-box preview exposes keyboard actions and the full state', { tim
     page.setDefaultTimeout(9000);
     await page.goto(origin + mount + '/forge');
     const button = name => page.getByRole('button', { name });
-    await button('Bundles').press('Enter');
+    await page.getByRole('tab', { name: 'Bundles', exact: true }).press('Enter');
     // Starts empty at 0/3
     await page.getByText('Build a 3-Box Feast Bundle (0/3)').waitFor();
     await button(/Pick 3 more boxes/).waitFor();
@@ -500,7 +500,7 @@ test('Expo storefront controls distinguish kits and pantry products by name', { 
     await page.getByRole('button', { name: 'Inspect Box & Sizes for Party Jollof Box Kit', exact: true }).press('Enter');
     await page.waitForURL(url => url.pathname === mount + '/kit/KIT-JOLLOF');
     await page.goto(origin + mount + '/forge');
-    await page.getByRole('button', { name: 'Pantry bases', exact: true }).press('Enter');
+    await page.getByRole('tab', { name: 'Pantry bases', exact: true }).press('Enter');
     const saves = page.getByRole('button', { name: /^Save to preview bag: / });
     await saves.first().waitFor();
     assert.equal(await saves.count(), 5);
@@ -574,11 +574,11 @@ test('Expo recipe detail surfaces inline diaspora substitutions, sub-recipe link
     await page.getByRole('heading', { name: 'Kitchen reference', exact: true }).waitFor();
     await page.getByRole('heading', { name: 'Holding and food safety', exact: true }).waitFor();
     await page.getByText(/^Make-ahead window:/).waitFor();
-    await page.getByRole('button', { name: 'Rescue & notes', exact: true }).click();
+    await page.getByRole('tab', { name: 'Rescue & notes', exact: true }).click();
     await page.getByRole('heading', { name: 'Pot rescue', exact: true }).waitFor();
     await page.getByRole('heading', { name: 'Culinary consensus', exact: true }).waitFor();
     await page.getByRole('heading', { name: 'Va Dunu standard', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Storage & pairings', exact: true }).click();
+    await page.getByRole('tab', { name: 'Storage & pairings', exact: true }).click();
     const pairingChip = page.getByRole('button', { name: 'Black Shito', exact: true });
     await pairingChip.waitFor();
     assert.ok((await pairingChip.boundingBox()).height >= 44);

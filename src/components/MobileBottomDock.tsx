@@ -4,6 +4,7 @@ import { designFoundations, GLOBAL_HUBS } from '@va-dunu/core';
 import type { GlobalHubId } from '@va-dunu/core';
 import { ModalDialog } from './ModalDialog';
 import type { AppSection } from './SiteHeader';
+import { FormField } from './ui/FormField';
 import './MobileCoverDock.css';
 
 const tabs = [
@@ -91,14 +92,13 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
                 <strong>{title}</strong><span>{detail}</span>
               </a>
             ))}
-            <label className="mobile-explore-market">
-              <span>Market and currency</span>
+            <FormField label="Market and currency" density="compact" className="mobile-explore-market">
               <select className="hub-select" value={hubId} onChange={(event) => onChangeHub(event.target.value as GlobalHubId)}>
                 {GLOBAL_HUBS.map((hub) => (
                   <option key={hub.id} value={hub.id}>{hub.id.toUpperCase()} · {hub.currencyCode}</option>
                 ))}
               </select>
-            </label>
+            </FormField>
           </div>
         </ModalDialog>
       )}
