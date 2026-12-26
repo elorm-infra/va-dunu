@@ -30,12 +30,14 @@ import {
   formatShiftedServeTime,
   formatTimelineScrubValueText,
   formatTimerSeconds,
+  normalizeCookingContextHandoff,
   playTimerChime,
   PRODUCT_BY_ID,
   speakPronunciation,
   stopSpeech,
   toFreshListItem,
   type CartItem,
+  type CookingContextHandoff,
   type DinnerDishSelection,
   type GlobalHub,
   type GroceryListLine,
@@ -71,7 +73,7 @@ import { canFocus } from '../utils/useModalFocus';
 export type DinnerClockHandoff =
   | {
       kind: 'dish';
-      dish: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
+      dish: CookingContextHandoff;
       nonce: number;
     }
   | {
@@ -84,7 +86,7 @@ interface DinnerClockViewProps {
   hub: GlobalHub;
   isActive?: boolean;
   initialPresetId?: string;
-  initialDish?: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
+  initialDish?: CookingContextHandoff;
   pendingHandoff?: DinnerClockHandoff | null;
   onSelectRecipe: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
   onSelectKit?: (kitId: string) => void;
@@ -177,11 +179,7 @@ export const DinnerClockView = memo(function DinnerClockView({
   const [kitsAdded, setKitsAdded] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [liveHandoffConfirm, setLiveHandoffConfirm] = useState<DinnerClockHandoff | null>(null);
-  const [replacePromptDish, setReplacePromptDish] = useState<{
-    recipeId: string;
-    guests: number;
-    mode: 'kit' | 'scratch';
-  } | null>(null);
+  const [replacePromptDish, setReplacePromptDish] = useState<CookingContextHandoff | null>(null);
   const recoveryPanel = useRef<HTMLElement>(null);
   const handoffBannerRef = useRef<HTMLElement>(null);
   const replacePromptRef = useRef<HTMLElement>(null);
@@ -193,20 +191,29 @@ export const DinnerClockView = memo(function DinnerClockView({
 
   const [controller] = useState(() => {
     const base = availableDishesForPlan(initialPreset.dishes);
-    const initialSelections = !initialDish
+    const normalizedInitialDish = initialDish
+      ? normalizeCookingContextHandoff(
+          initialDish,
+          (id) => (Object.hasOwn(RECIPE_BY_ID, id) ? RECIPE_BY_ID[id] : undefined),
+          { allowKitMode: mealKitPreview }
+        )
+      : null;
+    const initialSelections = !normalizedInitialDish
       ? base
-      : base.some((d) => d.recipeId === initialDish.recipeId)
+      : base.some((d) => d.recipeId === normalizedInitialDish.recipeId)
         ? base.map((d) =>
-            d.recipeId === initialDish.recipeId ? { ...d, mode: availablePrepMode(initialDish.mode) } : d
+            d.recipeId === normalizedInitialDish.recipeId
+              ? { ...d, mode: normalizedInitialDish.mode }
+              : d
           )
         : [
-            { recipeId: initialDish.recipeId, mode: availablePrepMode(initialDish.mode) },
+            { recipeId: normalizedInitialDish.recipeId, mode: normalizedInitialDish.mode },
             ...base.slice(0, 3),
           ];
 
     return createDinnerClockSessionController({
       initialSelections,
-      initialGuests: initialDish?.guests || initialPreset.defaultGuests,
+      initialGuests: normalizedInitialDish?.guests || initialPreset.defaultGuests,
       initialServeTime: '19:00',
       unitSystem: hub.defaultUnit,
       isActive,
@@ -323,24 +330,41 @@ export const DinnerClockView = memo(function DinnerClockView({
     controller.resetClock();
   }
 
-  function applyDishWhenIdle(dish: { recipeId: string; guests: number; mode: 'kit' | 'scratch' }) {
-    const recipe = RECIPE_BY_ID[dish.recipeId];
+  function applyDishWhenIdle(dish: CookingContextHandoff) {
+    const normalized = normalizeCookingContextHandoff(
+      dish,
+      (id) => (Object.hasOwn(RECIPE_BY_ID, id) ? RECIPE_BY_ID[id] : undefined),
+      { allowKitMode: mealKitPreview }
+    );
+    if (!normalized) return;
+    const recipe = RECIPE_BY_ID[normalized.recipeId];
     if (!recipe) return;
-    const normalizedMode: 'kit' | 'scratch' = recipe.kitMode ? availablePrepMode(dish.mode) : 'scratch';
-    const currentSelections = controller.getSnapshot().selections;
+    const current = controller.getSnapshot();
+    const currentSelections = current.selections;
+    const shouldApplyGuests = normalized.guestsExplicit !== false;
+    const targetGuests = shouldApplyGuests ? normalized.guests : current.guests;
     const existing = currentSelections.find((item) => item.recipeId === recipe.id);
     if (existing) {
       setReplacePromptDish(null);
-      if (existing.mode !== normalizedMode) {
+      const modeChanged = existing.mode !== normalized.mode;
+      const guestsChanged = shouldApplyGuests && current.guests !== normalized.guests;
+      if (modeChanged || guestsChanged) {
         resetClock();
-        controller.setSelections(
-          currentSelections.map((item) =>
-            item.recipeId === recipe.id ? { ...item, mode: normalizedMode } : item
-          )
+        if (modeChanged) {
+          controller.setSelections(
+            currentSelections.map((item) =>
+              item.recipeId === recipe.id ? { ...item, mode: normalized.mode } : item
+            )
+          );
+        }
+        if (guestsChanged) {
+          controller.setGuests(normalized.guests, { clearCheckedPrep: true });
+        }
+        announce(
+          `Updated ${recipe.title} to ${normalized.mode === 'kit' ? 'Box kit' : 'Scratch'} mode for ${targetGuests} ${targetGuests === 1 ? 'guest' : 'guests'} in your dinner clock.`
         );
-        announce(`Updated ${recipe.title} to ${normalizedMode === 'kit' ? 'Box kit' : 'Scratch'} mode in your dinner clock.`);
       } else {
-        announce(`${recipe.title} is already in your dinner clock.`);
+        announce(`${recipe.title} is already in your dinner clock for ${targetGuests} ${targetGuests === 1 ? 'guest' : 'guests'}.`);
       }
       return;
     }
@@ -349,16 +373,17 @@ export const DinnerClockView = memo(function DinnerClockView({
       resetClock();
       controller.setSelections([
         ...currentSelections,
-        { recipeId: recipe.id, mode: normalizedMode },
+        { recipeId: recipe.id, mode: normalized.mode },
       ]);
-      announce(`Added ${recipe.title} to your dinner clock (${currentSelections.length + 1} of 4 dishes).`);
+      if (shouldApplyGuests && current.guests !== normalized.guests) {
+        controller.setGuests(normalized.guests, { clearCheckedPrep: true });
+      }
+      announce(
+        `Added ${recipe.title} for ${targetGuests} ${targetGuests === 1 ? 'guest' : 'guests'} to your dinner clock (${currentSelections.length + 1} of 4 dishes).`
+      );
       return;
     }
-    setReplacePromptDish({
-      recipeId: recipe.id,
-      guests: dish.guests,
-      mode: normalizedMode,
-    });
+    setReplacePromptDish(normalized);
     announce(`Your dinner clock already has 4 dishes. Choose a dish to replace with ${recipe.title}, or cancel.`);
   }
 
@@ -371,9 +396,15 @@ export const DinnerClockView = memo(function DinnerClockView({
     if (current.runStarted) {
       setReplacePromptDish(null);
       if (pendingHandoff.kind === 'dish') {
-        const recipe = RECIPE_BY_ID[pendingHandoff.dish.recipeId];
+        const normalizedDish = normalizeCookingContextHandoff(
+          pendingHandoff.dish,
+          (id) => (Object.hasOwn(RECIPE_BY_ID, id) ? RECIPE_BY_ID[id] : undefined),
+          { allowKitMode: mealKitPreview }
+        );
+        if (!normalizedDish) return;
+        const recipe = RECIPE_BY_ID[normalizedDish.recipeId];
         if (!recipe) return;
-        setLiveHandoffConfirm(pendingHandoff);
+        setLiveHandoffConfirm({ ...pendingHandoff, dish: normalizedDish });
         announce(`Your live dinner clock is still running. Confirm whether to stop it to add ${recipe.title}.`);
       } else {
         const preset = DINNER_PRESETS.find((p) => p.id === pendingHandoff.presetId);
@@ -452,13 +483,19 @@ export const DinnerClockView = memo(function DinnerClockView({
         ? { recipeId: incomingRecipe.id, mode: replacePromptDish.mode }
         : item
     );
+    const current = controller.getSnapshot();
+    const shouldApplyGuests = replacePromptDish.guestsExplicit !== false;
+    const nextGuests = shouldApplyGuests ? replacePromptDish.guests : current.guests;
     setReplacePromptDish(null);
     resetClock();
     controller.setSelections(nextSelections);
+    if (shouldApplyGuests && current.guests !== replacePromptDish.guests) {
+      controller.setGuests(nextGuests, { clearCheckedPrep: true });
+    }
     announce(
       replacedRecipe
-        ? `Replaced ${replacedRecipe.title} with ${incomingRecipe.title} in your dinner clock.`
-        : `Added ${incomingRecipe.title} to your dinner clock.`
+        ? `Replaced ${replacedRecipe.title} with ${incomingRecipe.title} for ${nextGuests} ${nextGuests === 1 ? 'guest' : 'guests'} in your dinner clock.`
+        : `Added ${incomingRecipe.title} for ${nextGuests} ${nextGuests === 1 ? 'guest' : 'guests'} to your dinner clock.`
     );
   }
 

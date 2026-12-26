@@ -107,7 +107,12 @@ interface RecipeDetailViewProps {
     unitSystem: 'us' | 'metric',
     prepMode: 'scratch' | 'kit'
   ) => void;
-  onAddToDinnerClock?: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
+  onAddToDinnerClock?: (
+    recipeId: string,
+    guests: number,
+    mode: 'kit' | 'scratch',
+    guestsExplicit?: boolean
+  ) => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   marketItems: readonly ShoppingItem[];
   onReviewRecipeGroceries: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
@@ -166,6 +171,11 @@ function RecipeDetailContent({
   const hasKit = Boolean(baseRecipe.kitMode);
   const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
+  const [guestsExplicit, setGuestsExplicit] = useState<boolean>(Boolean(initialGuests));
+  const handleGuestsChange = (nextGuests: number) => {
+    setGuestsExplicit(true);
+    setGuests(nextGuests);
+  };
   const [unitSystemOverride, setUnitSystemOverride] = useState<RecipeUnitSystemOverride | null>(null);
   const unitSystem: RecipeUnitSystem = resolveRecipeUnitSystem(
     unitSystemOverride,
@@ -194,6 +204,10 @@ function RecipeDetailContent({
     }
     return 1;
   });
+  const handleKitBoxesChange = (nextBoxes: number) => {
+    setGuestsExplicit(true);
+    setKitBoxes(nextBoxes);
+  };
   const isKitMode = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
   const effectiveGuests =
     isKitMode && baseRecipe.kitMode ? kitBoxes * baseRecipe.kitMode.baseBoxServings : guests;
@@ -740,7 +754,7 @@ function RecipeDetailContent({
               <div className="recipe-reading-tools">
                 {onAddToDinnerClock && (
                   <button type="button" className="btn-secondary"
-                    onClick={() => onAddToDinnerClock(recipe.id, effectiveGuests, isKitMode ? 'kit' : 'scratch')}>
+                    onClick={() => onAddToDinnerClock(recipe.id, effectiveGuests, isKitMode ? 'kit' : 'scratch', guestsExplicit)}>
                     <Clock size={designFoundations.icon.size.sm} aria-hidden="true" /> Add to dinner clock
                   </button>
                 )}
@@ -1057,7 +1071,7 @@ function RecipeDetailContent({
                     value={kitBoxes}
                     min={1}
                     max={6}
-                    onChange={setKitBoxes}
+                    onChange={handleKitBoxesChange}
                     decrementLabel="Fewer boxes"
                     incrementLabel="More boxes"
                     renderValue={(val) => `${val} ${val === 1 ? 'box' : 'boxes'} · ${val * recipe.kitMode!.baseBoxServings} people`}
@@ -1078,7 +1092,7 @@ function RecipeDetailContent({
                     value={guests}
                     min={1}
                     max={40}
-                    onChange={setGuests}
+                    onChange={handleGuestsChange}
                     decrementLabel={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
                     incrementLabel={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
                     renderValue={(val) => `${val} ${val === 1 ? yieldUnit.singular : yieldUnit.plural}`}
@@ -1097,7 +1111,7 @@ function RecipeDetailContent({
                     optionClassName="recipe-batch-preset-btn"
                     ariaLabel="Quick batch size"
                     value={guests}
-                    onChange={setGuests}
+                    onChange={handleGuestsChange}
                     options={batchPresets.map((preset) => ({
                       value: preset.servings,
                       label: preset.label,
@@ -1181,6 +1195,7 @@ function RecipeDetailContent({
                       : undefined,
                     instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
                     defaultKitProductId: recipe.kitMode?.kitProductId,
+                    unitSystem,
                     items: groceryLines(),
                   });
                 }}

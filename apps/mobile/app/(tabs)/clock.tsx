@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Image, Platform, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useIsFocused, useRouter } from 'expo-router';
@@ -12,6 +12,7 @@ import {
   dinnerRunOfShow,
   filterIndexedRecipes,
   type ClockSpeed,
+  type CookingContextHandoff,
   type DinnerClock,
   type DinnerDelayMinutes,
   type OrchestratedDinnerPlan,
@@ -20,6 +21,7 @@ import {
   formatMinutesReadable,
   formatShiftedServeTime,
   formatTimerSeconds,
+  normalizeCookingContextHandoff,
   RECIPE_BY_ID,
   validateDinnerRecovery,
 } from '@va-dunu/core';
@@ -42,7 +44,7 @@ import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimit
 import { MobileStepTimerChip } from '@/src/components/MobileStepTimerChip';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState } from '@/src/state/appState';
+import { useAppState, type PendingDinnerClockHandoff } from '@/src/state/appState';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import {
   addDinnerDishSelection,
@@ -70,7 +72,14 @@ export default function DinnerClockTabScreen() {
   const router = useRouter();
   const isFocused = useIsFocused();
   const t = useVaDunuTheme();
-  const { hub, startTimer, prepareGroceryRequest, addMarketItems } = useAppState();
+  const {
+    hub,
+    startTimer,
+    prepareGroceryRequest,
+    addMarketItems,
+    pendingDinnerClockHandoff,
+    clearDinnerClockHandoff,
+  } = useAppState();
   const { speak, stop } = useMobileSpeech();
 
   const [draftTime, setDraftTime] = useState('19:00');
@@ -82,6 +91,10 @@ export default function DinnerClockTabScreen() {
   const deferredAddDishQuery = useDeferredValue(addDishQuery);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [freshListSaved, setFreshListSaved] = useState<{ message: string; tableKey: string } | null>(null);
+  const [liveHandoffConfirm, setLiveHandoffConfirm] = useState<PendingDinnerClockHandoff | null>(null);
+  const [replacePromptDish, setReplacePromptDish] = useState<CookingContextHandoff | null>(null);
+  const [handoffNotice, setHandoffNotice] = useState<string | null>(null);
+  const lastHandledHandoffNonceRef = useRef<number | null>(null);
 
   const [controller] = useState(() =>
     createDinnerClockSessionController({
@@ -244,10 +257,154 @@ export default function DinnerClockTabScreen() {
     { fill: t.clay, ink: t.mode === 'dark' ? t.bgForest : t.textOnForest },
   ];
 
-  function resetPlanClock() {
+  const resetPlanClock = useCallback(() => {
     setInspectedPhaseId(null);
+    setLiveHandoffConfirm(null);
     controller.resetClock({ stopSpeech: true });
-  }
+  }, [controller]);
+
+  const announceHandoff = useCallback((message: string) => {
+    setHandoffNotice(message);
+    if (Platform.OS !== 'web') {
+      AccessibilityInfo.announceForAccessibility(message);
+    }
+  }, []);
+
+  const applyDishWhenIdle = useCallback(
+    (dish: CookingContextHandoff) => {
+      const normalized = normalizeCookingContextHandoff(
+        dish,
+        (recipeId) => (Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined)
+      );
+      if (!normalized) return;
+      const recipe = RECIPE_BY_ID[normalized.recipeId];
+      if (!recipe) return;
+
+      const current = controller.getSnapshot();
+      const currentSelections = current.selections;
+      const existing = currentSelections.find((item) => item.recipeId === recipe.id);
+      if (existing) {
+        setReplacePromptDish(null);
+        const modeChanged = existing.mode !== normalized.mode;
+        const guestsChanged = current.guests !== normalized.guests;
+        if (modeChanged || guestsChanged) {
+          resetPlanClock();
+          if (modeChanged) {
+            controller.setSelections(
+              currentSelections.map((item) =>
+                item.recipeId === recipe.id ? { ...item, mode: normalized.mode } : item
+              )
+            );
+          }
+          if (guestsChanged) {
+            controller.setGuests(normalized.guests);
+          }
+          announceHandoff(
+            `Updated ${recipe.title} to ${normalized.mode === 'kit' ? 'Box kit' : 'Scratch'} mode for ${normalized.guests} ${normalized.guests === 1 ? 'guest' : 'guests'}.`
+          );
+        } else {
+          announceHandoff(
+            `${recipe.title} is already in your dinner clock for ${normalized.guests} ${normalized.guests === 1 ? 'guest' : 'guests'}.`
+          );
+        }
+        return;
+      }
+
+      if (currentSelections.length < MAX_DINNER_DISHES) {
+        setReplacePromptDish(null);
+        resetPlanClock();
+        controller.setSelections([
+          ...currentSelections,
+          { recipeId: recipe.id, mode: normalized.mode },
+        ]);
+        controller.setGuests(normalized.guests);
+        announceHandoff(
+          `Added ${recipe.title} for ${normalized.guests} ${normalized.guests === 1 ? 'guest' : 'guests'} (${currentSelections.length + 1} of ${MAX_DINNER_DISHES} dishes).`
+        );
+        return;
+      }
+
+      setReplacePromptDish(normalized);
+      announceHandoff(
+        `Your dinner clock already has ${MAX_DINNER_DISHES} dishes. Choose a dish to replace with ${recipe.title}, or cancel.`
+      );
+    },
+    [controller, resetPlanClock, announceHandoff]
+  );
+
+  useEffect(() => {
+    if (!pendingDinnerClockHandoff) return;
+    if (lastHandledHandoffNonceRef.current === pendingDinnerClockHandoff.nonce) return;
+    lastHandledHandoffNonceRef.current = pendingDinnerClockHandoff.nonce;
+
+    const normalized = normalizeCookingContextHandoff(
+      pendingDinnerClockHandoff.dish,
+      (recipeId) => (Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined)
+    );
+    clearDinnerClockHandoff(pendingDinnerClockHandoff.nonce);
+    if (!normalized) return;
+
+    const current = controller.getSnapshot();
+    if (current.runStarted) {
+      const recipe = RECIPE_BY_ID[normalized.recipeId];
+      if (!recipe) return;
+      setReplacePromptDish(null);
+      setLiveHandoffConfirm({
+        dish: normalized,
+        nonce: pendingDinnerClockHandoff.nonce,
+      });
+      announceHandoff(
+        `Your live dinner clock is still running. Confirm whether to stop it to add ${recipe.title}.`
+      );
+      return;
+    }
+
+    setLiveHandoffConfirm(null);
+    applyDishWhenIdle(normalized);
+  }, [pendingDinnerClockHandoff, controller, clearDinnerClockHandoff, applyDishWhenIdle, announceHandoff]);
+
+  const handleDismissLiveHandoff = () => {
+    setLiveHandoffConfirm(null);
+    announceHandoff('Keeping your live dinner clock running.');
+  };
+
+  const handleConfirmLiveHandoff = () => {
+    const pending = liveHandoffConfirm;
+    if (!pending) return;
+    triggerHaptic('light');
+    setLiveHandoffConfirm(null);
+    resetPlanClock();
+    applyDishWhenIdle(pending.dish);
+  };
+
+  const handleReplaceDish = (targetRecipeId: string) => {
+    if (!replacePromptDish || runStarted) return;
+    const incomingRecipe = RECIPE_BY_ID[replacePromptDish.recipeId];
+    const replacedRecipe = RECIPE_BY_ID[targetRecipeId];
+    if (!incomingRecipe) {
+      setReplacePromptDish(null);
+      return;
+    }
+    const nextSelections = selections.map((item) =>
+      item.recipeId === targetRecipeId
+        ? { recipeId: incomingRecipe.id, mode: replacePromptDish.mode }
+        : item
+    );
+    const nextGuests = replacePromptDish.guests;
+    triggerHaptic('light');
+    setReplacePromptDish(null);
+    resetPlanClock();
+    controller.setSelections(nextSelections);
+    controller.setGuests(nextGuests);
+    announceHandoff(
+      replacedRecipe
+        ? `Replaced ${replacedRecipe.title} with ${incomingRecipe.title} for ${nextGuests} ${nextGuests === 1 ? 'guest' : 'guests'}.`
+        : `Added ${incomingRecipe.title} for ${nextGuests} ${nextGuests === 1 ? 'guest' : 'guests'}.`
+    );
+  };
+
+  const liveHandoffRecipe = liveHandoffConfirm ? RECIPE_BY_ID[liveHandoffConfirm.dish.recipeId] ?? null : null;
+  const replaceIncomingRecipe = replacePromptDish ? RECIPE_BY_ID[replacePromptDish.recipeId] ?? null : null;
 
   function restoreSavedDinner() {
     void controller.restoreSavedDinner().then((result) => {
@@ -344,6 +501,66 @@ export default function DinnerClockTabScreen() {
       {recoveryNotice !== '' && (
         <VaText role="caption" tone="muted" accessibilityLiveRegion="polite">
           {recoveryNotice}
+        </VaText>
+      )}
+
+      {liveHandoffConfirm && runStarted && liveHandoffRecipe && (
+        <AdaptiveCard tone="paper" style={{ gap: f.space.sm }}>
+          <VaText role="title" tone="primary">
+            {`Live clock running — add ${liveHandoffRecipe.title}?`}
+          </VaText>
+          <VaText role="small" tone="muted">
+            {`Your dinner countdown is still ticking. Keep cooking as planned, or stop the live clock to update your table for ${liveHandoffConfirm.dish.guests} ${liveHandoffConfirm.dish.guests === 1 ? 'guest' : 'guests'}.`}
+          </VaText>
+          <View style={{ flexDirection: 'row', gap: f.space.sm, flexWrap: 'wrap' }}>
+            <AdaptiveButton
+              style={{ flex: 1 }}
+              label="Keep live clock"
+              onPress={handleDismissLiveHandoff}
+            />
+            <AdaptiveButton
+              variant="secondary"
+              style={{ flex: 1 }}
+              label={`Stop clock and add ${liveHandoffRecipe.title}`}
+              onPress={handleConfirmLiveHandoff}
+            />
+          </View>
+        </AdaptiveCard>
+      )}
+
+      {replacePromptDish && !runStarted && replaceIncomingRecipe && (
+        <AdaptiveCard tone="paper" style={{ gap: f.space.sm }}>
+          <VaText role="title" tone="primary">
+            {`Table lineup is full (${MAX_DINNER_DISHES} of ${MAX_DINNER_DISHES} dishes)`}
+          </VaText>
+          <VaText role="small" tone="muted">
+            {`Choose a dish to replace with ${replaceIncomingRecipe.title} (${replacePromptDish.guests} ${replacePromptDish.guests === 1 ? 'guest' : 'guests'}), or cancel to keep your current four dishes.`}
+          </VaText>
+          <View style={{ gap: f.space.sm }}>
+            {plan.dishes.map((entry) => (
+              <AdaptiveButton
+                key={entry.recipe.id}
+                variant="secondary"
+                fullWidth
+                label={`Replace ${entry.recipe.title}`}
+                onPress={() => handleReplaceDish(entry.recipe.id)}
+              />
+            ))}
+            <AdaptiveButton
+              fullWidth
+              label="Cancel"
+              onPress={() => {
+                setReplacePromptDish(null);
+                announceHandoff('Kept your current four dishes.');
+              }}
+            />
+          </View>
+        </AdaptiveCard>
+      )}
+
+      {handoffNotice && (
+        <VaText role="caption" tone="muted" accessibilityLiveRegion="polite">
+          {handoffNotice}
         </VaText>
       )}
 

@@ -7,6 +7,7 @@ import {
   computeFreshEstimateUsd,
   computeKitPriceUsd,
   computePerPlateUsd,
+  createCookingContextHandoff,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
@@ -14,6 +15,8 @@ import {
   toFreshListItem,
   getScaledKitComponents,
   PRODUCT_BY_ID,
+  RECIPE_BY_ID,
+  serializeCookingContextParams,
   type KitBoxSizeId,
   type KitPurchaseCadence,
 } from '@va-dunu/core';
@@ -423,7 +426,28 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                   fullWidth
                   label="View linked recipe"
                   icon={<Ionicons name="timer-outline" size={f.icon.size.md} color={t.textPrimary} />}
-                  onPress={() => router.push(`/recipe/${product.linkedRecipeIds[0]}`)}
+                  onPress={() => {
+                    const linkedRecipeId = product.linkedRecipeIds[0];
+                    const linkedRecipe = Object.hasOwn(RECIPE_BY_ID, linkedRecipeId)
+                      ? RECIPE_BY_ID[linkedRecipeId]
+                      : undefined;
+                    const handoff = createCookingContextHandoff(
+                      {
+                        recipeId: linkedRecipeId,
+                        guests: tier.feedsMax,
+                        mode: linkedRecipe?.kitMode ? 'kit' : 'scratch',
+                      },
+                      (recipeId) => (Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined)
+                    );
+                    if (handoff) {
+                      router.push({
+                        pathname: '/recipe/[id]',
+                        params: serializeCookingContextParams(handoff),
+                      });
+                    } else {
+                      router.push(`/recipe/${linkedRecipeId}`);
+                    }
+                  }}
                 />
               )}
             </AdaptiveCard>
